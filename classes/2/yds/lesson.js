@@ -6,8 +6,9 @@ let index=0, points=0, review=[], selected=null, dragged=false, drag=null, state
 const canVoice=()=>('speechSynthesis' in window)&&('SpeechSynthesisUtterance' in window);
 const uk=()=>canVoice()?speechSynthesis.getVoices().find(v=>/^uk([-_]|$)/i.test(v.lang)):null;
 function stopSpeech(){if(audio){audio.pause();audio=null}if(canVoice())speechSynthesis.cancel()}
-async function say(text,key){stopSpeech();speakSection.textContent='';
- if(key&&d.audio?.[index]){audio=new Audio('data:audio/mpeg;base64,'+d.audio[index]);try{await audio.play();return}catch{}}
+async function say(text,key,clip){stopSpeech();speakSection.textContent='';
+ const sound=clip||(key&&d.audio?.[index]);
+ if(sound){audio=new Audio('data:audio/mpeg;base64,'+sound);try{await audio.play();return}catch{}}
  if(canVoice()){voiceCache=uk();if(voiceCache){const s=new SpeechSynthesisUtterance(text);s.lang='uk-UA';s.voice=voiceCache;s.rate=.86;speechSynthesis.speak(s);return}}
  speakSection.textContent='Українське озвучення недоступне на цьому пристрої.';
 }
@@ -21,7 +22,7 @@ function targetText(b,card){b.replaceChildren(pict(card[0]),node('span',null,car
 function scene(parent){const imgs={11:'earth',12:'orbit',13:'seasons',64:'cycle',77:'land'};if(index||!imgs[d.n])return;const i=node('img','scheme');i.src='pic/'+imgs[d.n]+'.svg';i.alt={11:'Земля з космосу',12:'Сонце освітлює один бік Землі',13:'Дерево в чотири пори року',64:'Шлях води від водойми до хмари й назад',77:'Рівнина, пагорб і гора'}[d.n];parent.append(i)}
 function render(shouldFocus){
  stopSpeech();speakSection.textContent='';panel.replaceChildren();done=false;selected=null;dragged=false;drag=null;targetBtns=[];trayBtns=[];cur=d.tasks[index];
- $('count').textContent=(index+1)+' / '+d.tasks.length;$('bar').value=index+1;
+ $('count').textContent=(index+1)+' / '+(d.tasks.length+1);$('bar').value=index+1;
  const heading=node('div','taskhead'), h=node('h2',null,cur.q);h.id='question';h.tabIndex=-1;heading.append(h);const s=button('🔊','soft speak',()=>say(cur.q,d.nn+'-'+(index+1)));s.setAttribute('aria-label','Послухати завдання');heading.append(s);panel.append(heading);
  if(!diagnostic)scene(panel);
  if(cur.type!=='pick'){panel.append(node('p','action',cur.type==='sort'?'Перетягни або натисни двічі: картка, тоді місце.':'Натискай по черзі або перетягуй.'))}
@@ -42,7 +43,7 @@ function render(shouldFocus){
   tools.append(button('↻ Спочатку','soft',resetCards));
   if(cur.type==='order'||diagnostic){check=button(diagnostic?'Готово':'Перевірити','primary',evaluate);tools.append(check)}
  }
- next=button(index+1<d.tasks.length?'Далі →':'Підсумок →','primary',advance);next.hidden=true;tools.append(next);panel.append(hint);
+ next=button(index+1<d.tasks.length?'Далі →':'Обери й скажи →','primary',advance);next.hidden=true;tools.append(next);panel.append(hint);
  if(check)check.disabled=true;
  if(shouldFocus)h.focus({preventScroll:true});
 }
@@ -104,16 +105,107 @@ function finishDrag(e){if(!drag||drag.id!==e.pointerId)return;
  drag=null;
 }
 window.addEventListener('pointerup',finishDrag);window.addEventListener('pointercancel',finishDrag);
-function advance(){if(!done)return;index++;if(index<d.tasks.length)render(true);else finish()}
+function advance(){if(!done)return;index++;if(index<d.tasks.length)render(true);else showTalk()}
+const moduleNumber=String(Math.ceil(d.n/5)).padStart(2,'0');
+const getLocalJson=url=>fetch(new URL(url,location.href)).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).catch(()=>null);
+let extras=null;
+let extraRequest=getLocalJson('talk/'+moduleNumber+'.json');
+const reflectionRequest=getLocalJson('talk/reflect.json');
+const reflectionTypes=[
+ {q:'Як тобі урок?',opts:[['🤩','Дуже цікавий'],['🙂','Цікавий'],['😐','Не дуже цікавий']]},
+ {q:'Як було виконувати завдання?',opts:[['✅','Легко'],['💪','Треба було подумати'],['🙋','Потрібна допомога']]},
+ {q:'Що хочеш далі?',opts:[['🔁','Спробувати ще'],['🔎','Дізнатися більше'],['➡️','Інша тема']]}
+];
+function sayButton(label,fn){const b=button('🔊','soft speak',fn);b.setAttribute('aria-label',label);return b}
+function previewHeading(label,icon,fn){
+ const line=node('div','taskhead'),h=node('h2',null,label);h.tabIndex=-1;
+ line.append(h);if(fn)line.append(sayButton(icon,fn));panel.append(line);return h;
+}
+function openEndStage(){
+ stopSpeech();speakSection.textContent='';panel.replaceChildren();panel.classList.remove('finish');
+}
+async function showTalk(){
+ openEndStage();
+ $('bar').value=d.tasks.length+1;$('count').textContent=(d.tasks.length+1)+' / '+(d.tasks.length+1);
+ const wait=node('p','muted','Готуємо картки…');wait.setAttribute('role','status');panel.append(wait);
+ const page=await extraRequest;
+ extras=page?.[d.n]||null;
+ if(!extras) {
+   extraRequest=getLocalJson('talk/'+moduleNumber+'.json');
+   const retry=await extraRequest;
+   extras=retry?.[d.n]||null;
+ }
+ panel.replaceChildren();
+ const prompt=extras?.prompt||'Де це знадобиться?';
+ const picks=extras?.cards||[['🏫','У школі','У школі це знадобиться, коли…'],['🏠','Удома','Удома це знадобиться, коли…'],['🌳','На прогулянці','На прогулянці це знадобиться, коли…']];
+ const title=previewHeading('💬 Обери й скажи','Послухати усне завдання',()=>say(prompt+' '+picks.map(x=>x[1]).join('. '),null,extras?.a?.[0]));
+ panel.append(node('p','oral-question',prompt),node('p','action','Натисни на картинку.'));
+ const choice=node('div','choices');choice.setAttribute('aria-label','Обери картинку');panel.append(choice);
+ const promptBox=node('div','saybox');promptBox.hidden=true;
+ const sp=node('p','sayline');sp.setAttribute('role','status');
+ let current=0;
+ promptBox.append(node('span','say-label','Скажи вголос'),sp,sayButton('Послухати початок фрази',()=>say(picks[current][2],null,extras?.a?.[current+1])));panel.append(promptBox);
+ const controls=node('div','tools'), result=button('🌟 Мій результат','primary',finish);
+ result.id='my-result';result.hidden=true;controls.append(result);panel.append(controls);
+ const cards=picks.map((item,i)=>{
+   const card=button('','picture',()=>{
+     current=i;
+     cards.forEach((btn,j)=>{btn.classList.toggle('selected',i===j);btn.setAttribute('aria-pressed',String(j===i));});
+     sp.textContent=picks[i][2];promptBox.hidden=false;result.hidden=false;
+   });
+   card.setAttribute('aria-pressed','false');targetText(card,item);choice.append(card);return card;
+ });
+ title.focus({preventScroll:true});
+}
 function finish(){
- stopSpeech();try{localStorage.setItem(ns+d.n,'1')}catch{}panel.replaceChildren();panel.classList.add('finish');$('progress').hidden=true;
- const emoji=node('div','celebrate','🌟');emoji.setAttribute('aria-hidden','true');const h=node('h2',null,'Урок завершено!');h.tabIndex=-1;panel.append(emoji,h);
- if(diagnostic){panel.append(node('p','score','Правильно: '+points+' з '+d.tasks.length));const detail=node('details','teacher');detail.append(node('summary',null,'Що повторити?'));const missed=review.filter(x=>!x.ok);for(const a of missed)detail.append(node('p',null,a.q));if(!missed.length)detail.append(node('p',null,'Цього разу все вдалося.'));panel.append(detail)}
- else panel.append(node('p',null,'Усі завдання виконано.'));
+ openEndStage();try{localStorage.setItem(ns+d.n,'1')}catch{}panel.classList.add('finish');$('progress').hidden=true;
+ const emoji=node('div','celebrate','🌟');emoji.setAttribute('aria-hidden','true');panel.append(emoji);
+ const title=previewHeading('Гарна робота!','Послухати мій результат',()=>say(extras?.summary||'Урок завершено!',null,extras?.a?.[4]));
+ if(extras?.achievements?.length){
+   const intro=node('p','achievement-intro',diagnostic?(points===d.tasks.length?'Тобі вдалося:':'Завдання уроку:'):'Тобі вдалося:');
+   const ul=node('ul','achievements');
+   extras.achievements.forEach(v=>ul.append(node('li',null,v)));panel.append(intro,ul);
+ }else panel.append(node('p',null,'Усі завдання виконано.'));
+ if(diagnostic){
+   panel.append(node('p','score','Правильно: '+points+' з '+d.tasks.length));
+   const detail=node('details','teacher');detail.append(node('summary',null,'Що повторити?'));
+   const missed=review.filter(x=>!x.ok);
+   for(const a of missed)detail.append(node('p',null,a.q));
+   if(!missed.length)detail.append(node('p',null,'Цього разу все вдалося.'));
+   panel.append(detail);
+ }
+ renderReflection();
  const buttons=node('div','tools'), cat=node('a','link','🗂 Усі уроки');cat.href='../ya-doslidzhuiu-svit.html';buttons.append(cat);
  if(d.n<105){const link=node('a','primary','Наступний урок →');link.href=String(d.n+1).padStart(3,'0')+'.html';buttons.append(link)}
- buttons.append(button('↻ Ще раз','soft',()=>{panel.classList.remove('finish');$('progress').hidden=false;index=0;points=0;review=[];render(true)}));panel.append(buttons);h.focus({preventScroll:true});
+ buttons.append(button('↻ Ще раз','soft',()=>{panel.classList.remove('finish');$('progress').hidden=false;index=0;points=0;review=[];render(true)}));panel.append(buttons);title.focus({preventScroll:true});
 }
-$('bar').max=d.tasks.length;
+function renderReflection(){
+ const refIdx=(d.n-1)%reflectionTypes.length, spec=reflectionTypes[refIdx];
+ const wrap=node('section','reflection'), row=node('div','taskhead'), h=node('h3',null,spec.q);
+ const speech=spec.q+' '+spec.opts.map(x=>x[1]).join('. '), speaker=sayButton('Послухати запитання про урок',()=>{
+   if(refSound)say(speech,null,refSound);
+   else say(speech,null);
+ });
+ let refSound=null;
+ reflectionRequest.then(r=>{refSound=r?.[refIdx]||null;});
+ wrap.setAttribute('aria-label','Коротка рефлексія');
+ row.append(h,speaker);wrap.append(row);
+ const area=node('div','choices');wrap.append(area);
+ const msg=node('p','reflection-msg');msg.hidden=true;msg.setAttribute('role','status');wrap.append(msg);
+ let saved=null;
+ try{const n=localStorage.getItem(ns+'reflection.'+d.n);if(n!==null&&/^[012]$/.test(n))saved=Number(n);}catch{}
+ const bs=spec.opts.map((opt,i)=>{
+   const b=button('','picture',()=>{
+     stopSpeech();
+     bs.forEach((o,j)=>{o.classList.toggle('selected',i===j);o.setAttribute('aria-pressed',String(i===j));});
+     try{localStorage.setItem(ns+'reflection.'+d.n,String(i));}catch{}
+     msg.textContent='Дякую за відповідь!';msg.hidden=false;
+   });
+   if(saved===i)b.classList.add('selected');
+   b.setAttribute('aria-pressed',String(saved===i));targetText(b,opt);area.append(b);return b;
+ });
+ panel.append(wrap);
+}
+$('bar').max=d.tasks.length+1;
 render(false);
 })();
