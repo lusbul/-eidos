@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Галерея робіт учнів ліцею «Ейдос» з різдвяного бізнес-занурення">
+<title>Галерея робіт · EIDOS CHRISTMAS COMPANY</title>
+<style>
+:root{color:#1e2d35;background:#f9f7f1;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.55}
+*{box-sizing:border-box}body{margin:0}a{color:inherit;text-underline-offset:4px}a:focus-visible,button:focus-visible{outline:3px solid #c67b27;outline-offset:4px}img{display:block;width:100%}
+nav,main,footer{width:min(1120px,100% - 32px);margin-inline:auto}nav{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;padding:14px 0;color:#203942;font-weight:650}nav a:first-child{display:flex;gap:9px;align-items:center;text-decoration:none}nav img{width:70px;height:37px;object-fit:contain}
+header{position:relative;isolation:isolate;display:grid;grid-template-columns:1fr 1fr;min-height:325px;align-items:stretch;overflow:hidden;color:#fff;background:#142631;border-radius:24px}
+.hero-copy{padding:clamp(26px,6vw,67px);padding-right:0;align-self:center;z-index:1}
+.label{text-transform:uppercase;font-size:.83rem;letter-spacing:.075em;color:#f4d6a0;font-weight:700}
+h1{font-size:clamp(2.4rem,6vw,4.45rem);line-height:1.03;letter-spacing:-.058em;margin:.15em 0 .27em}
+.hero-copy p{max-width:37ch;margin:0;color:#e6edf1}.art{height:100%;object-fit:cover;object-position:52% 48%}
+.gallery-head{display:flex;gap:20px;align-items:baseline;justify-content:space-between;margin-top:28px}.gallery-head h2{font-size:clamp(1.35rem,4vw,2rem);letter-spacing:-.025em;margin:0}
+.gallery-head p{margin:0;color:#52606a}
+#works{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:19px;margin:16px 0 35px}
+.work{background:#fff;border:1px solid #e4e0d2;border-radius:16px;overflow:hidden;min-width:0;box-shadow:0 8px 22px #55452b0a}
+.work img{aspect-ratio:4/3;object-fit:contain;background:#e7e7e0}.work-body{padding:19px}.kind{font-size:.85rem;color:#675124;font-weight:750}.work h3{line-height:1.25;margin:.24em 0 .35em;overflow-wrap:anywhere}.credit{color:#31584b;font-weight:700}.summary{overflow-wrap:anywhere}.work a{display:inline-block;margin-top:5px;font-weight:700}
+#notice:not([hidden]){display:block;border:1px dashed #bfae82;background:#fffdf7;border-radius:16px;margin:16px 0 32px;padding:21px;color:#41535e}
+footer{border-top:1px solid #dfdaca;padding:18px 0 28px;color:#52606a;font-size:.93rem}
+@media(max-width:780px){#works{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:550px){header{grid-template-columns:1fr;min-height:0;border-radius:17px}.hero-copy{padding:24px 20px 20px}.art{height:auto;max-height:164px;aspect-ratio:2.3}#works{grid-template-columns:1fr}.gallery-head{gap:4px;display:block}}
+</style>
+</head>
+<body>
+<nav aria-label="Навігація"><a href="../../"><img width="70" height="37" src="../../assets/eidos-logo.jpg" alt="">Ліцей «Ейдос»</a><a href="../">До командної дошки</a></nav>
+<main>
+<header><div class="hero-copy"><div class="label">EIDOS CHRISTMAS COMPANY</div><h1>Галерея робіт</h1><p>Від першого ескізу до різдвяної колекції. Тут зібрані роботи команд ліцею «Ейдос».</p></div><img class="art" src="../christmas-studio.webp" width="1080" height="720" alt="Різдвяна зірка, розписні іграшки та ялинові гілки"></header>
+<section aria-labelledby="worksTitle">
+<div class="gallery-head"><h2 id="worksTitle">Зроблено командами</h2><p>Різдвяне бізнес-занурення · 23–24 грудня</p></div>
+<p id="notice" role="status">Завантажуємо галерею…</p>
+<div id="works"></div>
+</section>
+</main>
+<footer>Ліцей «Ейдос» · У підписах вказуємо лише імена авторів.</footer>
+<script>
+'use strict';
+const host='https://eidos-christmas-office.lus0561.chatgpt.site';
+const roles={stock:'Команда замовлень',design:'Дизайн',copy:'Рекламні тексти',slides:'Презентація'};
+const notice=document.getElementById('notice'), grid=document.getElementById('works');
+const make=(tag,text,css)=>{const x=document.createElement(tag);if(text)x.textContent=text;if(css)x.className=css;return x};
+async function start(){
+ try{
+  const res=await fetch(host+'/api/gallery',{credentials:'omit',cache:'no-store'});if(!res.ok)throw Error('gallery');
+  const {works}=await res.json();if(!Array.isArray(works))throw Error('gallery');
+  if(!works.length){notice.textContent='Перші роботи з’являться тут після перегляду кураторкою.';return;}
+  for(const v of works){
+   if(!/^[a-f0-9-]{36}$/i.test(v.id))continue;
+   const path=host+'/api/gallery-file/'+encodeURIComponent(v.id);
+   const card=make('article','','work'),body=make('div','','work-body');
+   if(['image/png','image/jpeg','image/webp'].includes(v.media)){const img=make('img');img.src=path;img.alt=v.title;img.loading='lazy';card.append(img);}
+   body.append(make('div',roles[v.role]||'Цифровий офіс','kind'),make('h3',v.title),make('p','Авторство: '+v.firstName,'credit'));
+   if(v.summary)body.append(make('p',v.summary,'summary'));
+   if(v.media==='application/pdf'){const link=make('a','Завантажити роботу (PDF)');link.href=path;body.append(link);}
+   card.append(body);grid.append(card);
+  }
+  notice.hidden=true;
+ }catch{notice.textContent='Не вдалося завантажити галерею. Спробуйте оновити сторінку.';}
+}
+start();
+</script>
+</body>
+</html>
