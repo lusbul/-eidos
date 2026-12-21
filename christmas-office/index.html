@@ -55,7 +55,7 @@ dialog{border:0;border-radius:18px;color:var(--ink);width:min(95vw,640px);max-he
 </main>
 <script>
 const roles={
- stock:{name:'Менеджери замовлень',grade:'6 клас',draft:'Шаблон реєстру',final:'Оновлений реєстр замовлень',tasks:['Завантаж готовий шаблон нижче. Відкрий його в Excel або імпортуй у Google Таблиці. Таблицю з нуля створювати не треба.','Подивись, як заповнено приклад. Коли кураторка надішле дані, заміни приклад справжніми назвами й цифрами. Якщо даних ще немає, залиш клітинки порожніми. З телефона можна обійтися без таблиці: натисни «Перейти до здавання» й заповни поля.'],done:['Заповніть таблицю погодженими назвами, цінами й кількістю.','Звірте ціни з каталогом. Не додавайте даних покупців до дошки.']},
+ stock:{"name":"Менеджери замовлень","grade":"6 клас","draft":"Реєстр у Google Таблицях","final":"Оновлений реєстр","tasks":["Відкрий Google Таблицю й натисни «Зробити копію». На телефоні відкрий копію в застосунку Google Таблиці.","Виділи стовпчик D «Замовлено» світлим кольором: Формат → Клітинка → Колір заливки.","У F5 є приклад. У F6 введи =B6*D6, а у F8 — =SUM(F5:F7). Для двох рядків зі зразка має вийти 220 грн."],"done":["Якщо кураторка дала нові дані, додай виріб у рядок 7. У F7 введи =B7*D7.","Перевір, що сума в F8 оновилася. Не додавай імен, телефонів чи адрес покупців."]},
  design:{name:'Графічні дизайнери',grade:'8 клас',draft:'Шаблон картки й реклами',final:'Каталог, пост і Stories',tasks:['Створіть одну картку майбутнього каталогу: назва, місце для фото і ціни.','Зробіть чернетки поста й Stories. Якщо Canva не відкривається, здайте ескіз або опис.'],done:['Додайте погоджені фото, назви та ціни до каталогу.','Додайте файл або посилання на рекламний пост та Stories.']},
  copy:{name:'Копірайтер',grade:'9 клас',draft:'Перші тексти оголошень',final:'Три фінальні оголошення',tasks:['Напишіть тексти для батьківських чатів, Instagram і OLX.','Скажіть, що продаємо і яка благодійна мета. Ціни уточнимо пізніше.'],done:['Вставте погоджені назви, ціни та короткі описи.','Здайте три окремі тексти. Самостійно їх поки не публікуйте.']},
  slides:{name:'Редактори презентації',grade:'9–10 класи',draft:'План презентації',final:'Презентація на 7–9 слайдів',tasks:['Створіть каркас на 8 слайдів: ідея, команда, виробництво, вироби, пакування, ціни, реклама, благодійна мета.','Якщо презентацію відкрити не вдалося, здайте план текстом.'],done:['Вставте фото, перевірені дані та приклади рекламних матеріалів.','Перевірте, що файл або посилання відкривається.']}
@@ -72,13 +72,13 @@ function render(){
  el('days').replaceChildren(...Object.entries(phases).map(([key,v])=>{const b=btn(v,key===phase,()=>choose(role,key,'day-'+key));b.id='day-'+key;return b}));
  const section=el('current');section.hidden=!role;
  if(role){
-  const r=roles[role];el('taskRole').textContent=r.grade+' · '+r.name;el('taskTitle').textContent='2. '+(role==='stock'?(phase==='draft'?'Підготуй реєстр замовлень':'Онови реєстр замовлень'):r[phase]);el('tasks').replaceChildren(...(phase==='draft'?r.tasks:r.done).map(t=>make('li',t)));
+  const r=roles[role];el('taskRole').textContent=r.grade+' · '+r.name;el('taskTitle').textContent='2. '+(role==='stock'?(phase==='draft'?'Підготуй реєстр у Google Таблицях':'Онови реєстр і перевір підсумок'):r[phase]);el('tasks').replaceChildren(...(phase==='draft'?r.tasks:r.done).map(t=>make('li',t)));
   const exam=el('example');exam.hidden=role!=='stock';exam.replaceChildren();
   if(role==='stock'){
-    const h=make('strong','Ось як виглядає один рядок');const intro=make('p','Ці дані вигадані для прикладу. Імен, телефонів чи адрес покупців не додавай.');const frame=make('div','','sheet-frame');const table=make('table');
-    const head=table.createTHead().insertRow();for(const k of ['Виріб','Ціна, грн','У наявності','Замовлено','Оплата']){const th=make('th',k);th.scope='col';head.append(th);}
-    const row=table.createTBody().insertRow();for(const k of ['Різдвяна зірка','100','5','1','Не оплачено'])row.insertCell().textContent=k;
-    frame.append(table);const link=make('a','Завантажити шаблон реєстру (.xlsx)','button');link.href='https://eidos-christmas-office.lus0561.chatgpt.site/media/reiestr-zamovlen.xlsx';const help=make('p','У Google Таблицях: Файл → Імпорт → Завантажити.');exam.append(h,intro,frame,make('p'),link,help);
+    const link=make('a','Відкрити Google Таблицю','button primary');link.href="https://docs.google.com/spreadsheets/d/12wY-qK03trkf6l0dB84qbztf2OWZGbN7P9WBVGvsLlc/copy";link.target='_blank';link.rel='noopener';
+    const hints=make('p','D — виділи кольором, F5 — готовий приклад, F6 і F8 — заповни самостійно.');
+    const submitHint=make('p','Коли завершиш, встав посилання на свою Google Таблицю у форму здавання й надай кураторці доступ до перегляду. Нічого завантажувати не треба.');
+    exam.append(link,hints,submitHint);
   }
   el('taskDeadline').textContent=phase==='draft'?'Чернетка до 12:20 23 грудня.':'Фінальний варіант до 12:20 24 грудня.';
   el('submitTask').href='https://eidos-christmas-office.lus0561.chatgpt.site/?team='+encodeURIComponent(role)+'&day='+encodeURIComponent(phase)+'&task=1';
