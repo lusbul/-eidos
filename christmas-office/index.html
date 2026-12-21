@@ -25,7 +25,7 @@ dialog{border:0;border-radius:18px;color:var(--ink);width:min(95vw,640px);max-he
 .panel{box-shadow:0 6px 22px #24394d0a}
 @media(max-width:700px){.hero-inner{grid-template-columns:minmax(0,1fr);grid-template-areas:"copy" "artwork";gap:17px;padding-bottom:35px}.hero-photo{aspect-ratio:2.85;max-height:170px;border-radius:13px}.hero h1{max-width:none}.hero h1 br{display:none}.hero h1 br:after{content:" "}}
 @media(max-width:520px){.hero-photo{aspect-ratio:2.3;max-height:155px}.hero p{font-size:.95rem}.badge{margin-top:11px}.hero h1{font-size:clamp(1.75rem,8vw,2.45rem);margin-bottom:7px}}
-.return{display:inline-block;margin-bottom:16px;color:#fff;font-size:.9rem;text-underline-offset:3px}.taskboard{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:15px 0 24px}.tasklane{min-width:0;padding:14px;background:#eaf0f2;border:1px solid #dce5e8;border-radius:14px}.tasklane.current{border-color:#52796b;background:#e4efea}.tasklane h3{font-size:1rem;margin:0 0 8px}.tasklane article{padding:13px;background:white;border-radius:12px}.tasklane article strong{display:block;margin-bottom:12px}.tasklane button{max-width:100%}.work-section{border-left:4px solid #2e6254}.role-label{font-weight:700;font-size:.9rem;color:#275b4e}.mode-hint{max-width:68ch}.phase-group{margin:12px 0;gap:8px}.tasklane small{color:#495e68}@media(max-width:820px){.taskboard{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:460px){.taskboard{grid-template-columns:1fr}.tasklane h3{margin-bottom:5px}.tasklane article{display:flex;justify-content:space-between;align-items:center;gap:10px}.tasklane article strong{margin:0}}</style>
+.return{display:inline-block;margin-bottom:16px;color:#fff;font-size:.9rem;text-underline-offset:3px}.taskboard{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:15px 0 24px}.tasklane{min-width:0;padding:14px;background:#eaf0f2;border:1px solid #dce5e8;border-radius:14px}.tasklane.current{border-color:#52796b;background:#e4efea}.tasklane h3{font-size:1rem;margin:0 0 8px}.tasklane article{padding:13px;background:white;border-radius:12px}.tasklane article strong{display:block;margin-bottom:12px}.tasklane button{max-width:100%}.work-section{border-left:4px solid #2e6254}.role-label{font-weight:700;font-size:.9rem;color:#275b4e}.mode-hint{max-width:68ch}.phase-group{margin:12px 0;gap:8px}.tasklane small{color:#495e68}@media(max-width:820px){.taskboard{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:460px){.taskboard{grid-template-columns:1fr}.tasklane h3{margin-bottom:5px}.tasklane article{display:flex;justify-content:space-between;align-items:center;gap:10px}.tasklane article strong{margin:0}}.team-start{margin:3px 0 15px;color:#4e6371}.work-section{scroll-margin-top:14px}.work-section h2{margin-bottom:12px}.work-section ol{padding-left:25px}.work-section li{margin:8px 0}.task-example{padding:14px;background:#eff5f3;border:1px solid #d3e3db;border-radius:12px;margin:15px 0}.task-example p{margin:8px 0}.sheet-frame{overflow-x:auto}.sheet-frame table{width:100%;border-collapse:collapse;background:#fff;min-width:420px;font-size:.89rem}.sheet-frame th,.sheet-frame td{text-align:left;padding:7px 8px;border:1px solid #d7e3dc}.sheet-frame th{background:#e3eee6}.task-actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-top:14px}.role-name{color:#305c4e;font-weight:750}.work-section h2:focus{outline:none}.role-done{margin-top:13px}.work-section .button{text-decoration:none}.work-section[hidden]{display:none}</style>
 </head>
 <body>
 <header class="hero"><div class="hero-inner">
@@ -38,20 +38,24 @@ dialog{border:0;border-radius:18px;color:var(--ink);width:min(95vw,640px);max-he
 <main>
 <section class="schedule" aria-label="Розклад обох днів"><div class="slot"><strong>09:50–12:20</strong><span>Робота команди</span></div><div class="slot"><strong>12:20–13:00</strong><span>Перерва</span></div><div class="slot"><strong>13:00–14:00</strong><span>Перевірка й підсумки</span></div></section>
 <section class="panel">
-<h2>Оберіть свою команду</h2>
+<h2>1. Обери свою команду</h2>
+<p class="team-start">Натисни на картку своєї команди. Одразу відкриється твоє завдання.</p>
 <div class="teams" id="teams"></div>
 </section>
-<section class="panel work-section" id="current" aria-labelledby="taskTitle">
+<section class="panel work-section" id="current" aria-labelledby="taskTitle" hidden>
 <div class="row phase-group toggle" id="days" aria-label="День роботи"></div>
-<p class="role-label" id="taskRole"></p><h2 id="taskTitle" tabindex="-1"></h2><ul id="tasks"></ul>
+<p class="role-label" id="taskRole"></p><h2 id="taskTitle" tabindex="-1"></h2>
+<h3>Що робити</h3><ol id="tasks"></ol>
+<div id="example" class="task-example" hidden></div>
 <p id="taskDeadline" class="muted"></p>
+<div class="task-actions"><a class="button primary" id="submitTask" href="https://eidos-christmas-office.lus0561.chatgpt.site/">3. Перейти до здавання</a><a class="button" href="gallery/">Галерея робіт</a></div>
 </section>
 <section aria-labelledby="boardTitle"><div class="boardhead"><h2 id="boardTitle">Спільне табло завдань</h2></div><div class="taskboard" id="board"></div></section>
 <section class="panel"><h2>Здавання робіт і галерея</h2><p class="mode-hint">Для здавання оберіть команду на живій дошці. Код і вхід не потрібні. Здавання триває до 14:00 24 грудня за Києвом. У галерею потрапляють лише роботи, які кураторка дозволила показувати.</p><div class="row"><a class="button primary" href="https://eidos-christmas-office.lus0561.chatgpt.site/">Відкрити живу дошку й здати роботу</a><a class="button" href="gallery/">Переглянути галерею</a></div></section>
 </main>
 <script>
 const roles={
- stock:{name:'Менеджери замовлень',grade:'6 клас',draft:'Шаблон реєстру',final:'Оновлений реєстр замовлень',tasks:['Створіть або опишіть стовпчики: Виріб, Ціна, Кількість, Замовлено, Оплата.','Поки немає цін і кількості, напишіть «уточнюється». Не вигадуйте даних.'],done:['Заповніть таблицю погодженими назвами, цінами й кількістю.','Звірте ціни з каталогом. Не додавайте даних покупців до дошки.']},
+ stock:{name:'Менеджери замовлень',grade:'6 клас',draft:'Шаблон реєстру',final:'Оновлений реєстр замовлень',tasks:['Завантаж готовий шаблон нижче. Відкрий його в Excel або імпортуй у Google Таблиці. Таблицю з нуля створювати не треба.','Подивись, як заповнено приклад. Коли кураторка надішле дані, заміни приклад справжніми назвами й цифрами. Якщо даних ще немає, залиш клітинки порожніми.'],done:['Заповніть таблицю погодженими назвами, цінами й кількістю.','Звірте ціни з каталогом. Не додавайте даних покупців до дошки.']},
  design:{name:'Графічні дизайнери',grade:'8 клас',draft:'Шаблон картки й реклами',final:'Каталог, пост і Stories',tasks:['Створіть одну картку майбутнього каталогу: назва, місце для фото і ціни.','Зробіть чернетки поста й Stories. Якщо Canva не відкривається, здайте ескіз або опис.'],done:['Додайте погоджені фото, назви та ціни до каталогу.','Додайте файл або посилання на рекламний пост та Stories.']},
  copy:{name:'Копірайтер',grade:'9 клас',draft:'Перші тексти оголошень',final:'Три фінальні оголошення',tasks:['Напишіть тексти для батьківських чатів, Instagram і OLX.','Скажіть, що продаємо і яка благодійна мета. Ціни уточнимо пізніше.'],done:['Вставте погоджені назви, ціни та короткі описи.','Здайте три окремі тексти. Самостійно їх поки не публікуйте.']},
  slides:{name:'Редактори презентації',grade:'9–10 класи',draft:'План презентації',final:'Презентація на 7–9 слайдів',tasks:['Створіть каркас на 8 слайдів: ідея, команда, виробництво, вироби, пакування, ціни, реклама, благодійна мета.','Якщо презентацію відкрити не вдалося, здайте план текстом.'],done:['Вставте фото, перевірені дані та приклади рекламних матеріалів.','Перевірте, що файл або посилання відкривається.']}
@@ -61,13 +65,24 @@ const phases={draft:'23 грудня · Чернетки',final:'24 грудня
 const el=id=>document.getElementById(id);
 const make=(tag,text,className)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(className)n.className=className;return n};
 const btn=(text,selected,cb,kind='button')=>{const b=make('button',text,kind);b.type='button';b.setAttribute('aria-pressed',String(selected));b.onclick=cb;return b};
-const hash=new URLSearchParams(location.hash.slice(1));let role=Object.hasOwn(roles,hash.get('команда'))?hash.get('команда'):'stock', phase=Object.hasOwn(phases,hash.get('день'))?hash.get('день'):'draft';
-function choose(r,p,restore,scroll=false){role=r;phase=p;history.replaceState(null,'','#'+new URLSearchParams({'команда':r,'день':p}));render();if(scroll)el('taskTitle').focus();else el(restore)?.focus({preventScroll:true});}
+const hash=new URLSearchParams(location.hash.slice(1));let role=Object.hasOwn(roles,hash.get('команда'))?hash.get('команда'):null, phase=Object.hasOwn(phases,hash.get('день'))?hash.get('день'):'draft';
+function choose(r,p,restore,scroll=false){role=r;phase=p;history.replaceState(null,'','#'+new URLSearchParams({'команда':r,'день':p}));render();if(scroll){el('current').scrollIntoView({block:'start',behavior:'instant'});el('taskTitle').focus({preventScroll:true})}else el(restore)?.focus({preventScroll:true});}
 function render(){
- el('teams').replaceChildren(...Object.entries(roles).map(([key,r])=>{const b=btn(r.name,key===role,()=>choose(key,phase,'team-'+key),'team');b.id='team-'+key;b.append(make('span',r.grade));return b}));
+ el('teams').replaceChildren(...Object.entries(roles).map(([key,r])=>{const b=btn(r.name,key===role,()=>choose(key,phase,'team-'+key,true),'team');b.id='team-'+key;b.append(make('span',r.grade));return b}));
  el('days').replaceChildren(...Object.entries(phases).map(([key,v])=>{const b=btn(v,key===phase,()=>choose(role,key,'day-'+key));b.id='day-'+key;return b}));
- const r=roles[role];el('taskRole').textContent=r.grade+' · '+r.name;el('taskTitle').textContent=r[phase];el('tasks').replaceChildren(...(phase==='draft'?r.tasks:r.done).map(t=>make('li',t)));
- el('taskDeadline').textContent=phase==='draft'?'Чернетка до 12:20 23 грудня.':'Фінальний варіант до 12:20 24 грудня.';
+ const section=el('current');section.hidden=!role;
+ if(role){
+  const r=roles[role];el('taskRole').textContent=r.grade+' · '+r.name;el('taskTitle').textContent='2. '+(role==='stock'?(phase==='draft'?'Підготуй реєстр замовлень':'Онови реєстр замовлень'):r[phase]);el('tasks').replaceChildren(...(phase==='draft'?r.tasks:r.done).map(t=>make('li',t)));
+  const exam=el('example');exam.hidden=role!=='stock';exam.replaceChildren();
+  if(role==='stock'){
+    const h=make('strong','Ось як виглядає один рядок');const intro=make('p','Ці дані вигадані для прикладу. Імен, телефонів чи адрес покупців не додавай.');const frame=make('div','','sheet-frame');const table=make('table');
+    const head=table.createTHead().insertRow();for(const k of ['Виріб','Ціна, грн','У наявності','Замовлено','Оплата']){const th=make('th',k);th.scope='col';head.append(th);}
+    const row=table.createTBody().insertRow();for(const k of ['Різдвяна зірка','100','5','1','Не оплачено'])row.insertCell().textContent=k;
+    frame.append(table);const link=make('a','Завантажити шаблон реєстру (.csv)','button');link.download='reiestr-zamovlen.csv';link.href='data:text/csv;charset=utf-8,'+encodeURIComponent('\ufeff'+"Виріб;Ціна (грн);Є в наявності (шт.);Замовлено (шт.);Оплата (статус)\r\nПРИКЛАД: Різдвяна зірка;100;5;1;Не оплачено\r\n;;;;\r\n;;;;\r\n;;;;");const help=make('p','У Google Таблицях: Файл → Імпорт → Завантажити. Якщо програма питає про роздільник, обери крапку з комою.');exam.append(h,intro,frame,make('p'),link,help);
+  }
+  el('taskDeadline').textContent=phase==='draft'?'Чернетка до 12:20 23 грудня.':'Фінальний варіант до 12:20 24 грудня.';
+  el('submitTask').href='https://eidos-christmas-office.lus0561.chatgpt.site/?team='+encodeURIComponent(role)+'&day='+encodeURIComponent(phase)+'&task=1';
+ }
  el('board').replaceChildren(...Object.entries(roles).map(([key,v])=>{const col=make('div','','tasklane'+(key===role?' current':''));const heading=make('h3',v.name);const card=make('article');card.append(make('strong',v[phase]),btn('Відкрити',key===role,()=>choose(key,phase,'',true)));col.append(heading,card);return col}));
 }
 render();
