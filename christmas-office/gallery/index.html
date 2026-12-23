@@ -24,6 +24,7 @@ h1{font-size:clamp(2.4rem,6vw,4.45rem);line-height:1.03;letter-spacing:-.058em;m
 footer{border-top:1px solid #dfdaca;padding:18px 0 28px;color:#52606a;font-size:.93rem}
 @media(max-width:780px){#works{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:550px){header{grid-template-columns:1fr;min-height:0;border-radius:17px}.hero-copy{padding:24px 20px 20px}.art{height:auto;max-height:164px;aspect-ratio:2.3}#works{grid-template-columns:1fr}.gallery-head{gap:4px;display:block}}
+.viewBtn,.viewLink{display:inline-flex;align-items:center;justify-content:center;background:#153f34;color:#fff;border:0;border-radius:10px;padding:10px 15px;min-height:44px;font:inherit;font-weight:700;text-decoration:none;cursor:pointer;margin-top:10px}.viewBtn:hover,.viewLink:hover{background:#246348}.work .viewBtn{width:100%}dialog{border:0;border-radius:18px;width:min(94vw,780px);max-height:90dvh;overflow:auto;padding:24px;color:#1e2d35;background:#fff;box-shadow:0 25px 65px #1116}dialog::backdrop{background:#12252ed0}.detail-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.detail-head h2{margin:0;line-height:1.2;overflow-wrap:anywhere}.closeBtn{border:1px solid #c7d4ce;background:#eff4f1;color:#153f34;border-radius:10px;padding:10px 14px;font:inherit;font-weight:700;cursor:pointer}.detail-img{max-height:68vh;object-fit:contain;background:#f4f7f5;border-radius:12px;margin:14px 0}.full-text{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f8f6;padding:14px;border-radius:12px}.detail-actions{display:flex;flex-wrap:wrap;gap:8px}.detail-note{color:#52606a;font-size:.95rem}
 </style>
 </head>
 <body>
@@ -37,25 +38,45 @@ footer{border-top:1px solid #dfdaca;padding:18px 0 28px;color:#52606a;font-size:
 </section>
 </main>
 <footer>Ліцей «Ейдос» · У підписах вказуємо лише імена авторів.</footer>
+<dialog id="workDetail" aria-label="Перегляд роботи"><div id="detailContent"></div></dialog>
 <script>
 'use strict';
 const host='https://eidos-christmas-office.lus0561.chatgpt.site';
 const roles={stock:'Команда замовлень',design:'Дизайн',copy:'Рекламні тексти',slides:'Презентація'};
-const notice=document.getElementById('notice'), grid=document.getElementById('works');
+const formats={'application/pdf':'PDF','application/vnd.openxmlformats-officedocument.presentationml.presentation':'PowerPoint','application/vnd.openxmlformats-officedocument.wordprocessingml.document':'Word','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'Excel'};
+const notice=document.getElementById('notice'), grid=document.getElementById('works'),modal=document.getElementById('workDetail'),detail=document.getElementById('detailContent');
 const make=(tag,text,css)=>{const x=document.createElement(tag);if(text)x.textContent=text;if(css)x.className=css;return x};
+const imageType=t=>['image/png','image/jpeg','image/webp'].includes(t);
+function safeLink(link){try{const u=new URL(link);return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return''}}
+function external(label,url){const a=make('a',label,'viewLink');a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a}
+function view(v){
+ detail.replaceChildren();const head=make('div','','detail-head'),h=make('h2',v.title),close=make('button','Закрити','closeBtn');close.type='button';close.onclick=()=>modal.close();head.append(h,close);
+ detail.append(head,make('p','Авторство: '+v.firstName,'credit'),make('p',roles[v.role]||'Цифровий офіс','kind'));
+ if(v.summary)detail.append(make('div',v.summary,'full-text'));
+ const path=host+'/api/gallery-file/'+encodeURIComponent(v.id),actions=make('div','','detail-actions');
+ if(imageType(v.media)){const im=make('img');im.src=path;im.alt=v.title;im.className='detail-img';detail.append(im);actions.append(external('Відкрити зображення',path));}
+ else if(v.media==='application/pdf')actions.append(external('Відкрити PDF для перегляду',path));
+ else if(formats[v.media]){actions.append(external('Завантажити '+formats[v.media],path));detail.append(make('p','Файл відкрийте у відповідній програмі на телефоні або комп’ютері.','detail-note'))}
+ const link=safeLink(v.link);if(link)actions.append(external('Відкрити роботу за посиланням',link));
+ if(!v.summary&&!v.media&&!link)detail.append(make('p','Повний матеріал ще не відкрито кураторкою.','detail-note'));
+ else if(!v.media&&!link)detail.append(make('p','Показано опублікований текст. Файл або зовнішнє посилання ще не відкрито.','detail-note'));
+ if(actions.childElementCount)detail.append(actions);
+ modal.showModal();
+}
 async function start(){
  try{
   const res=await fetch(host+'/api/gallery',{credentials:'omit',cache:'no-store'});if(!res.ok)throw Error('gallery');
   const {works}=await res.json();if(!Array.isArray(works))throw Error('gallery');
   if(!works.length){notice.textContent='Перші роботи з’являться тут після перегляду кураторкою.';return;}
+  grid.replaceChildren();
   for(const v of works){
    if(!/^[a-f0-9-]{36}$/i.test(v.id))continue;
    const path=host+'/api/gallery-file/'+encodeURIComponent(v.id);
    const card=make('article','','work'),body=make('div','','work-body');
-   if(['image/png','image/jpeg','image/webp'].includes(v.media)){const img=make('img');img.src=path;img.alt=v.title;img.loading='lazy';card.append(img);}
+   if(imageType(v.media)){const img=make('img');img.src=path;img.alt=v.title;img.loading='lazy';card.append(img);}
    body.append(make('div',roles[v.role]||'Цифровий офіс','kind'),make('h3',v.title),make('p','Авторство: '+v.firstName,'credit'));
-   if(v.summary)body.append(make('p',v.summary,'summary'));
-   if(v.media==='application/pdf'){const link=make('a','Завантажити роботу (PDF)');link.href=path;body.append(link);}
+   if(v.summary)body.append(make('p',v.summary.length>170?v.summary.slice(0,170)+'…':v.summary,'summary'));
+   const button=make('button','Переглянути роботу','viewBtn');button.type='button';button.onclick=()=>view(v);body.append(button);
    card.append(body);grid.append(card);
   }
   notice.hidden=true;
